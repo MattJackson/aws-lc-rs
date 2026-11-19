@@ -29,28 +29,35 @@ rustdoc-args = ["--cfg", "aws_lc_rs_docsrs"]
 features = ["unstable", "legacy-des"]
 
 [features]
+# Busbar FIPS branch (busbar/fips-module-only-1.17.1): this aws-lc-rs binds ONLY aws-lc-fips-sys, the
+# validated AWS-LC-FIPS module. The non-FIPS aws-lc-sys dependency is removed, so no feature request in
+# the graph (rustls `aws_lc_rs`, rustls-webpki `aws-lc-rs`, rcgen `aws_lc_rs`, x509-parser
+# `verify-aws`, or the default features) can compile a second, non-validated AWS-LC. The `aws-lc-sys`
+# feature (and so the default) selects the FIPS module; `non-fips` is refused by build.rs (it is
+# mutually exclusive with `fips`). The consumer supplies aws-lc-fips-sys from the registry or its
+# [patch.crates-io] (no path dependency, so the patch applies).
 alloc = []
 default = ["aws-lc-sys", "alloc", "ring-io", "ring-sig-verify"]
+aws-lc-sys = ["fips"]
 ring-io = ["dep:untrusted"]
 ring-sig-verify = ["dep:untrusted"]
-bindgen = ["aws-lc-sys?/bindgen", "aws-lc-fips-sys?/bindgen"]
-asan = ["aws-lc-sys?/asan", "aws-lc-fips-sys?/asan"]
+bindgen = ["aws-lc-fips-sys?/bindgen"]
+asan = ["aws-lc-fips-sys?/asan"]
 test_logging = []
 unstable = []
-prebuilt-nasm = ["aws-lc-sys?/prebuilt-nasm"]
+prebuilt-nasm = []
 dev-tests-only = []
-legacy-des = ["aws-lc-sys?/all-bindings"]
+legacy-des = []
 
-# require non-FIPS
-non-fips = ["aws-lc-sys"]
+# require non-FIPS: not available on this branch (build.rs refuses it together with `fips`)
+non-fips = []
 
 # require FIPS
 fips = ["dep:aws-lc-fips-sys"]
 
 [dependencies]
 untrusted = { workspace = true, optional = true }
-aws-lc-sys = { version = "0.42.0", path = "../aws-lc-sys", default-features = false, optional = true }
-aws-lc-fips-sys = { version = "0.13.1", path = "../aws-lc-fips-sys", optional = true }
+aws-lc-fips-sys = { version = "0.13.1", optional = true }
 zeroize.workspace = true
 
 [dev-dependencies]
